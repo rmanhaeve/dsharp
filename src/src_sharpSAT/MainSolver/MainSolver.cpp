@@ -89,6 +89,7 @@ void CMainSolver::solve(const char *lpstrFileName)
 		lastTimeCClDeleted = CStepTime::getTime();
 		lastCClCleanUp = CStepTime::getTime();
 		makeCompIdFromActGraph(decStack.TOSRefComp());
+		decStack.stampTOSRefComp();
 		bcpImplQueue.clear();
 		bcpImplQueue.reserve(countAllVars());
 
@@ -847,7 +848,7 @@ bool CMainSolver::BCP(vector<AntAndLit> &thePairsOfImpl)
 			decStack.TOS_addImpliedLit(satLit);
 
 #ifdef FULL_DDNNF
-			if (enable_DT_recording)
+			if (enable_DT_recording && mayRecordImpliedLit(satLit))
 			{
 				DTNode * satLitDTNode = get_lit_node(satLit.toSignedInt());
 				satLitDTNode->addParent(decStack.top().getCurrentDTNode(), true);
@@ -868,7 +869,7 @@ bool CMainSolver::BCP(vector<AntAndLit> &thePairsOfImpl)
 					thePairsOfImpl.push_back(AntAndLit(unLit, *bt));
 
 #ifdef FULL_DDNNF
-					if (enable_DT_recording)
+					if (enable_DT_recording && mayRecordImpliedLit(*bt))
 					{
 						DTNode * ccLit = get_lit_node((*bt).toSignedInt());
 						ccLit->addParent(decStack.top().getCurrentDTNode(), true);
@@ -891,7 +892,7 @@ bool CMainSolver::BCP(vector<AntAndLit> &thePairsOfImpl)
 				{
 					thePairsOfImpl.push_back(AntAndLit(unLit, *bt));
 
-					if (enable_DT_recording)
+					if (enable_DT_recording && mayRecordImpliedLit(*bt))
 					{
 						// Add the implied literal due to a conflict clause
 						DTNode * ccLit = get_lit_node((*bt).toSignedInt());
@@ -954,7 +955,7 @@ bool CMainSolver::BCP(vector<AntAndLit> &thePairsOfImpl)
 						if (pCl->isCC())
 						{
 #endif
-						if (enable_DT_recording)
+						if (enable_DT_recording && mayRecordImpliedLit(pCl->idLitA()))
 						{
 							DTNode * ccLit = get_lit_node(
 									pCl->idLitA().toSignedInt());
@@ -981,7 +982,7 @@ bool CMainSolver::BCP(vector<AntAndLit> &thePairsOfImpl)
 						if (pCl->isCC())
 						{
 #endif
-						if (enable_DT_recording)
+						if (enable_DT_recording && mayRecordImpliedLit(pCl->idLitB()))
 						{
 							DTNode * ccLit = get_lit_node(
 									pCl->idLitB().toSignedInt());
@@ -1177,7 +1178,8 @@ bool CMainSolver::implicitBCP()
 					// Add the successful ibcp lit to the graph
 					DTNode * ibcpLit = get_lit_node(
 							theLit.oppositeLit().toSignedInt());
-					ibcpLit->addParent(decStack.top().getCurrentDTNode(), true);
+					if (mayRecordImpliedLit(theLit.oppositeLit()))
+						ibcpLit->addParent(decStack.top().getCurrentDTNode(), true);
 
 					implPairs.clear();
 				}

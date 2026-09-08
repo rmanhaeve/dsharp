@@ -58,6 +58,7 @@ bool CDecisionStack::pop()
     (end()-2)->includeSol(top().getOverallSols());
 
     pop_back();
+    stampTOSRefComp();
     return true;
 }
 
@@ -72,6 +73,8 @@ void CDecisionStack::push(DTNode * other)
     top().iImpLitOfs = allImpliedLits.size();
     top().iRemCompOfs = allComponentsStack.size();
     top().iEndRemComps = allComponentsStack.size();
+
+    stampTOSRefComp();
 }
 
 
@@ -84,6 +87,10 @@ void CDecisionStack::init(unsigned int resSize)
     allComponentsStack.clear();
     allComponentsStack.reserve(theClPool.countAllVars());
     allComponentsStack.push_back(new CComponentId());
+
+    varCompStamp.clear();
+    varCompStamp.resize(theClPool.countAllVars() + 2, 0);
+    stampCounter = 0;
 
     // initialize the stack to contain at least level zero
     DTNode * dummyLeft = new DTNode(DT_NodeType::kDTAnd, 2);

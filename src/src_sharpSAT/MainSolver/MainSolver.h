@@ -235,6 +235,19 @@ private:
 
 public:
 
+	/// An implied literal may only be recorded in the decision tree when its
+	/// variable belongs to the component that the current decision level is
+	/// refining.  Unit propagation over conflict clauses can imply literals of
+	/// *sibling* components (conflict clauses are deliberately ignored when the
+	/// residual formula is decomposed), and recording those here would put the
+	/// same variable both in this branch and in the sibling's sub-d-DNNF,
+	/// i.e. make the compiled formula non-decomposable.  Such literals are
+	/// entailed by the sibling component alone, so leaving them out is safe.
+	bool mayRecordImpliedLit(const LiteralIdT &lit)
+	{
+		return decStack.varInTOSRefComp(lit.toVarIdx());
+	}
+
 	DTNode * get_lit_node(int lit)
 	{
 		if (lit < 0)

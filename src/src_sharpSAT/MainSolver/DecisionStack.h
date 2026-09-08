@@ -37,6 +37,10 @@ class CDecision
 
     //  Solutioncount
     CRealNum  rnNumSols[2];
+
+    /// identifies the stamp that marks the variables of refComp in
+    /// CDecisionStack::varCompStamp (0 means "not stamped yet")
+    unsigned int compStamp;
     
     ////////////////////
     /// decision tree node
@@ -82,7 +86,8 @@ public:
         iImpLitOfs = (unsigned int) -1;
         iRemCompOfs = (unsigned int) -1;
         iEndRemComps = (unsigned int) -1;
-        
+        compStamp = 0;
+
         flipNode = other;
     }
 
@@ -133,7 +138,15 @@ class CDecisionStack : vector<CDecision>
     vector<LiteralIdT> allImpliedLits;
 
     vector<CComponentId *> allComponentsStack;
-    
+
+    /// varCompStamp[v] == top().compStamp  <=>  v belongs to the component
+    /// that the current decision level is refining.  Used to decide whether an
+    /// implied literal may be recorded in the decision tree: literals implied
+    /// through conflict clauses can lie outside that component, and recording
+    /// them there would break decomposability of the compiled d-DNNF.
+    vector<unsigned int> varCompStamp;
+    unsigned int stampCounter;
+
     void reactivateTOS();
 
     // store each cacheEntry where the children of top().refComp are stored
@@ -159,6 +172,27 @@ public:
     CDecisionStack(CInstanceGraph &pool):theClPool(pool)
     {
         addToDecLev = 0;
+        stampCounter = 0;
+    }
+
+    /// (re)mark the variables of the component that the top decision level
+    /// refines.  Has to be called whenever top() changes.
+    void stampTOSRefComp()
+    {
+        CComponentId &rComp = *allComponentsStack[top().refCompId];
+        // countVars() is theVars.size()-1 and underflows on an empty component,
+        // so test empty() -- an empty component has no varsSENTINEL to stop at.
+        if (rComp.empty()) return; // not initialized yet: allow all
+        top().compStamp = ++stampCounter;
+        for (vector<VarIdT>::const_iterator it = rComp.varsBegin(); *it != varsSENTINEL; it++)
+            varCompStamp[*it] = top().compStamp;
+    }
+
+    /// is theVar part of the component refined by the current decision level?
+    bool varInTOSRefComp(VarIdT theVar)
+    {
+        if (top().compStamp == 0) return true; // no component information (yet)
+        return varCompStamp[theVar] == top().compStamp;
     }
 
     ~CDecisionStack() {}
